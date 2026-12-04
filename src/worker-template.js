@@ -1485,6 +1485,7 @@ async function api(request, env, url) {
     const allowed=Boolean(branch)&&(
       (method==="GET"&&new Set(["/api/admin/orders","/api/admin/tables","/api/admin/products"]).has(path))||
       (method==="PATCH"&&path==="/api/admin/store-availability")||
+      (["GET","PUT"].includes(method)&&path==="/api/admin/neighborhood-fees")||
       (method==="POST"&&path==="/api/admin/orders")||
       (method==="GET"&&path==="/api/admin/fiado")||
       (method==="POST"&&(/^\/api\/admin\/fiado\/\d+\/pay$/.test(path)||path==="/api/admin/acai-complements"))||
