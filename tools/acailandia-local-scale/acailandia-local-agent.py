@@ -89,14 +89,32 @@ def publish(reading):
 
 def readings(port):
     buffer = b""
+    last_data = last_frame = time.monotonic()
+    last_query = last_debug = 0.0
+    total_bytes = 0
     while True:
+        now = time.monotonic()
+        if now - last_data >= 2 and now - last_query >= 0.8:
+            port.write(bytes([5]))
+            last_query = now
+            if now - last_debug >= 5:
+                logging.warning("Sem bytes recentes; consulta ENQ enviada. Bytes totais: %d", total_bytes)
+                last_debug = now
+        if now - last_frame >= 20:
+            raise serial.SerialException("Sem quadro valido por 20 segundos; reabrindo a porta")
         data = port.read(port.in_waiting or 1)
         if not data:
             continue
+        last_data = time.monotonic()
+        total_bytes += len(data)
         buffer = (buffer + data)[-256:]
         matches = list(FRAME.finditer(buffer))
         if not matches:
+            if now - last_debug >= 5:
+                logging.warning("Bytes sem quadro reconhecido: %s", buffer[-48:].hex(" "))
+                last_debug = now
             continue
+        last_frame = time.monotonic()
         for match in matches:
             grams = int(match.group(1)) * 1000 + int(match.group(2))
             yield grams
@@ -116,7 +134,7 @@ def main():
     reading_id = ""
     while True:
         try:
-            with serial.Serial(PORT, BAUD, timeout=0.02, xonxoff=False, rtscts=False, dsrdtr=False) as port:
+            with serial.Serial(PORT, BAUD, timeout=0.02, write_timeout=0.5, xonxoff=False, rtscts=False, dsrdtr=False) as port:
                 logging.info("Balanca conectada em %s / %d / 8N1", PORT, BAUD)
                 for grams in readings(port):
                     if grams == last_raw:
