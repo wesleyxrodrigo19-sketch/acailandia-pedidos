@@ -93,6 +93,7 @@ async function primeOpsLoadAdminView(view){
     state.catalog=catalog;state.admin.printStatus=printStatus;state.admin.integrationStatus=integrationStatus;
   }
   else if(view==='fiscal')await loadFiscalSetup();
+  else if(view==='system-invoice')state.admin.systemInvoice=await api('/api/admin/system-invoice');
   else throw new Error('Esta tela não está disponível no painel.');
 }
 // Antecipe as consultas das telas de gestão depois que a sessão estiver pronta.

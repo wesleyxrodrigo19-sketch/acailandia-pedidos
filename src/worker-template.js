@@ -30,8 +30,8 @@ const ACAILANDIA_PRODUCT_SEED=[
   [17,"Bebidas","Água mineral com gás","Água mineral com gás.",400,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1916005/thumb_c319d4c0image-removebg-preview_1_cbdc38fa-89cd-44e0-a4dd-4338ba6123c7.png",0,0,16],
   [18,"Monte seu pote","Monte seu pote 500 g","Escolha seus 5 complementos favoritos grátis e deixe seu açaí do jeitinho que você gosta. Tudo preparado junto, em camadas, em uma única embalagem.",4290,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834985/thumb_5d21a0ebIMG_2937.png",1,0,17],
   [19,"Monte seu pote","Monte seu pote 1 kg","Escolha seus 5 complementos favoritos grátis e deixe seu açaí do jeitinho que você gosta. Tudo preparado junto, em camadas, em uma única embalagem.",6890,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834985/thumb_5d21a0ebIMG_2937.png",1,0,18],
-  [20,"Copos trufados","Copo trufado 300 ml","Escolha 1 dos 8 sabores disponíveis. Sabores feitos com açaí trufado, calda e acompanhamentos conforme a receita.",1890,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834914/thumb_d235dde0IMG_3049.png",1,0,19],
-  [21,"Copos trufados","Copo trufado 400 ml","Escolha 1 dos 8 sabores disponíveis. Sabores feitos com açaí trufado, calda e acompanhamentos conforme a receita.",2390,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834914/thumb_d235dde0IMG_3049.png",1,0,20],
+  [20,"Copos trufados","Copo trufado 300 ml","Escolha 1 dos 8 sabores disponíveis. Sabores feitos com açaí trufado, calda e acompanhamentos conforme a receita.",3190,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834914/thumb_d235dde0IMG_3049.png",1,0,19],
+  [21,"Copos trufados","Copo trufado 400 ml","Escolha 1 dos 8 sabores disponíveis. Sabores feitos com açaí trufado, calda e acompanhamentos conforme a receita.",3490,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834914/thumb_d235dde0IMG_3049.png",1,0,20],
   [22,"Açaí na garrafa","Açaí na garrafa 300 ml","Escolha um sabor com mousse ou uma versão trufada.",2000,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1723792/thumb_306440ebIMG_6071.jpeg",0,0,21],
   [23,"Açaí na garrafa","Açaí na garrafa 500 ml","Escolha um sabor com mousse ou uma versão trufada.",2400,null,"https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1723902/thumb_694c4ebeIMG_6071.jpeg",0,0,22]
 ];
@@ -46,7 +46,7 @@ const ACAILANDIA_TRUFFLED_CUPS=[
   ["Kit Kat Especial","Trufado com calda de Nutella, acompanhado de leite em pó, leite condensado e Kit Kat. Finalizado com Nutella e Kit Kat."],
   ["Ovomaltine Black","Trufado com calda de Nutella, acompanhado de leite em pó, leite condensado e Ovomaltine. Finalizado com Nutella, Ovomaltine e Choco Power Black."]
 ];
-const TRUFFLED_CUP_SIZES=[{name:"300 ml",price_cents:0,max_quantity:1,group_id:"size"},{name:"400 ml",price_cents:500,max_quantity:1,group_id:"size"}];
+const TRUFFLED_CUP_SIZES=[{name:"300 ml",price_cents:0,max_quantity:1,group_id:"size"},{name:"400 ml",price_cents:300,max_quantity:1,group_id:"size"}];
 
 const ACAILANDIA_COMPLEMENT_SEED=[
   [3,[{name:"300 ml",price_cents:0,max_quantity:1,group_id:"size"},{name:"400 ml",price_cents:500,max_quantity:1,group_id:"size"}]],
@@ -224,8 +224,8 @@ async function initializeSeed(db) {
   await db.batch(statements);
   await db.batch(ACAILANDIA_PRODUCT_SEED.map(p => db.prepare(`UPDATE products SET image_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(p[6],p[0])));
   const truffledCupImage="https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1834914/thumb_d235dde0IMG_3049.png";
-  await db.batch(ACAILANDIA_TRUFFLED_CUPS.map(([name,description],index)=>db.prepare(`INSERT INTO products (category,name,description,price_cents,old_price_cents,image_url,is_featured,is_promo,is_available,sort_order,complements_json,enable_acai_complements,enable_acai_extras,enable_flavors,flavors_json,selected_complement_ids_json) SELECT 'Copos trufados',?,?,1890,NULL,?,0,0,1,?, ?,0,0,0,'[]','[]' WHERE NOT EXISTS (SELECT 1 FROM products WHERE category='Copos trufados' AND name=?) AND NOT EXISTS (SELECT 1 FROM deleted_products WHERE category='Copos trufados' AND name=?)`).bind(name,description,truffledCupImage,24+index,JSON.stringify(TRUFFLED_CUP_SIZES),name,name)));
-  await db.batch(ACAILANDIA_TRUFFLED_CUPS.map(([name,description])=>db.prepare(`UPDATE products SET description=?,price_cents=1890,complements_json=?,enable_acai_complements=0,enable_acai_extras=0,enable_flavors=0,flavors_json='[]',updated_at=CURRENT_TIMESTAMP WHERE category='Copos trufados' AND name=?`).bind(description,JSON.stringify(TRUFFLED_CUP_SIZES),name)));
+  await db.batch(ACAILANDIA_TRUFFLED_CUPS.map(([name,description],index)=>db.prepare(`INSERT INTO products (category,name,description,price_cents,old_price_cents,image_url,is_featured,is_promo,is_available,sort_order,complements_json,enable_acai_complements,enable_acai_extras,enable_flavors,flavors_json,selected_complement_ids_json) SELECT 'Copos trufados',?,?,3190,NULL,?,0,0,1,?, ?,0,0,0,'[]','[]' WHERE NOT EXISTS (SELECT 1 FROM products WHERE category='Copos trufados' AND name=?) AND NOT EXISTS (SELECT 1 FROM deleted_products WHERE category='Copos trufados' AND name=?)`).bind(name,description,truffledCupImage,24+index,JSON.stringify(TRUFFLED_CUP_SIZES),name,name)));
+  await db.batch(ACAILANDIA_TRUFFLED_CUPS.map(([name,description])=>db.prepare(`UPDATE products SET description=?,price_cents=3190,complements_json=?,enable_acai_complements=0,enable_acai_extras=0,enable_flavors=0,flavors_json='[]',updated_at=CURRENT_TIMESTAMP WHERE category='Copos trufados' AND name=?`).bind(description,JSON.stringify(TRUFFLED_CUP_SIZES),name)));
   await db.prepare(`UPDATE products SET is_available=0,enable_flavors=0,flavors_json='[]',updated_at=CURRENT_TIMESTAMP WHERE id IN (20,21)`).run();
   await db.prepare(`UPDATE products SET image_gallery_json=? WHERE id=8 AND image_gallery_json='[]'`).bind(JSON.stringify([
     "https://storage.googleapis.com/prod-cardapio-web/uploads/item/image/1587239/thumb_05da6f30IMG_2688.jpeg",
@@ -1208,7 +1208,50 @@ function bridgeScript(settings, siteOrigin) {
   ].join("\r\n");
 }
 
+const SYSTEM_INVOICE_AMOUNT_CENTS=20000;
+const INFINITEPAY_HANDLE='wesley-rodrigo-x9i';
+function systemInvoicePeriod(now=new Date()){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(now).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  const year=Number(parts.year),month=Number(parts.month),refYear=month===1?year-1:year,refMonth=month===1?12:month-1;
+  const reference=`${refYear}-${String(refMonth).padStart(2,'0')}`,billing=`${year}-${String(month).padStart(2,'0')}`;
+  return {reference,available_on:`${billing}-01`,due_on:`${billing}-05`};
+}
+async function systemInvoiceCurrent(db){
+  const p=systemInvoicePeriod(),orderNsu=`acailandia-sistema-${p.reference}`;
+  await db.prepare(`INSERT OR IGNORE INTO system_invoices(reference,order_nsu,amount_cents,available_on,due_on) VALUES(?,?,?,?,?)`).bind(p.reference,orderNsu,SYSTEM_INVOICE_AMOUNT_CENTS,p.available_on,p.due_on).run();
+  return db.prepare(`SELECT * FROM system_invoices WHERE reference=?`).bind(p.reference).first();
+}
+async function systemInvoiceWebhook(request,env){
+  if(!env.INFINITEPAY_API_KEY)return json({error:'Serviço indisponível.'},503);
+  const body=await readJson(request),id=clean(body?.order_nsu,100),slug=clean(body?.invoice_slug,150),transaction=clean(body?.transaction_nsu,150);
+  if(!/^acailandia-sistema-\d{4}-\d{2}$/.test(id)||!slug||!transaction)return json({error:'Aviso inválido.'},400);
+  const invoice=await env.DB.prepare(`SELECT * FROM system_invoices WHERE order_nsu=?`).bind(id).first();
+  if(!invoice)return json({error:'Fatura não encontrada.'},404);
+  if(invoice.paid_at)return invoice.transaction_nsu===transaction?json({ok:true}):json({error:'Fatura já paga.'},409);
+  let result;try{const r=await fetch('https://api.checkout.infinitepay.io/payment_check',{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':env.INFINITEPAY_API_KEY},body:JSON.stringify({handle:INFINITEPAY_HANDLE,order_nsu:id,transaction_nsu:transaction,slug})});if(!r.ok)return json({error:'Não foi possível confirmar o pagamento.'},503);result=await r.json()}catch{return json({error:'Não foi possível confirmar o pagamento.'},503)}
+  if(result.success!==true||result.paid!==true||Number(result.amount)!==Number(invoice.amount_cents))return json({error:'Pagamento não confirmado.'},400);
+  try{await env.DB.prepare(`UPDATE system_invoices SET paid_at=CURRENT_TIMESTAMP,transaction_nsu=?,invoice_slug=? WHERE order_nsu=? AND paid_at IS NULL`).bind(transaction,slug,id).run()}catch{return json({error:'Transação já registrada.'},409)}
+  const saved=await env.DB.prepare(`SELECT transaction_nsu FROM system_invoices WHERE order_nsu=?`).bind(id).first();
+  return saved?.transaction_nsu===transaction?json({ok:true}):json({error:'Fatura já paga.'},409);
+}
+async function systemInvoiceAdmin(request,env,url){
+  if(request.method==='GET'){
+    const current=await systemInvoiceCurrent(env.DB),history=(await env.DB.prepare(`SELECT reference,amount_cents,due_on,paid_at FROM system_invoices WHERE paid_at IS NOT NULL ORDER BY reference DESC`).all()).results||[];
+    return json({current,history,key_configured:Boolean(env.INFINITEPAY_API_KEY)});
+  }
+  if(request.method!=='POST')return json({error:'Método inválido.'},405);
+  if(!env.INFINITEPAY_API_KEY)return json({error:'Configure a chave InfinitePay no servidor.'},503);
+  const invoice=await systemInvoiceCurrent(env.DB);
+  if(invoice.paid_at)return json({error:'Esta fatura já foi paga.'},409);
+  if(invoice.checkout_url)return json({url:invoice.checkout_url});
+  const locked=await env.DB.prepare(`UPDATE system_invoices SET checkout_state='creating' WHERE reference=? AND checkout_state='new' AND checkout_url IS NULL AND paid_at IS NULL`).bind(invoice.reference).run();
+  if(!locked.meta.changes)return json({error:'A cobrança já está sendo criada ou precisa ser conferida. Não gere outro link.'},409);
+  const payload={handle:INFINITEPAY_HANDLE,order_nsu:invoice.order_nsu,items:[{description:`Mensalidade sistema - ${invoice.reference}`,price:invoice.amount_cents,quantity:1}],webhook_url:'https://acailandia.wpnz.com.br/api/integrations/infinitepay/system-invoice',options:{assured_installments:0,single_payment:true,require_delivery_address:false,payment_methods_enabled:['credit_card','pix']}};
+  let data;try{const response=await fetch('https://api.checkout.infinitepay.io/links',{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':env.INFINITEPAY_API_KEY},body:JSON.stringify(payload)});if(!response.ok)throw new Error('checkout');data=await response.json();const link=new URL(data.url);if(link.protocol!=='https:'||(link.hostname!=='infinitepay.io'&&!link.hostname.endsWith('.infinitepay.io')))throw new Error('url');await env.DB.prepare(`UPDATE system_invoices SET checkout_url=?,checkout_state='ready' WHERE reference=? AND checkout_state='creating'`).bind(link.href,invoice.reference).run();return json({url:link.href})}catch{return json({error:'Não foi possível confirmar a criação do link. Confira na InfinitePay antes de tentar novamente.'},503)}
+}
+
 async function api(request, env, url) {
+  if(url.pathname==='/api/integrations/infinitepay/system-invoice'&&request.method==='POST')return systemInvoiceWebhook(request,env);
   if (url.pathname === "/api/integrations/pedeai/webhook" && request.method === "POST") {
     const settings=await env.DB.prepare(`SELECT pedeai_enabled FROM settings WHERE id=1`).first();
     if (!settings?.pedeai_enabled) return json({ error:"Integração PedeAI em preparação. Conclua a homologação antes de liberar o recebimento." },503);
@@ -1459,6 +1502,7 @@ async function api(request, env, url) {
       if(!order)return json({error:"Pedido não encontrado nesta unidade."},404);
     }
   }
+  if(url.pathname==='/api/admin/system-invoice')return systemInvoiceAdmin(request,env,url);
   if(url.pathname==="/api/admin/cashier-access"&&request.method==="GET"){await ensureCashierAccessTable(env.DB);const access=await env.DB.prepare(`SELECT pin_hash,updated_at FROM cashier_access WHERE id=1`).first();return json({configured:Boolean(access?.pin_hash),updated_at:access?.updated_at||""})}
   if(url.pathname==="/api/admin/cashier-access"&&request.method==="PATCH"){const body=await readJson(request),pin=clean(body?.pin,12);if(!/^\d{4,12}$/.test(pin))return json({error:"Use um PIN numérico de 4 a 12 dígitos."},400);await ensureCashierAccessTable(env.DB);await env.DB.batch([env.DB.prepare(`UPDATE cashier_access SET pin_hash=?,updated_at=CURRENT_TIMESTAMP WHERE id=1`).bind(await sha256(pin)),auditStatement(env.DB,"cashier_pin_updated","cashier_access","1","PIN do caixa atualizado pelo proprietário")]);return json({ok:true})}
   if (url.pathname === "/api/admin/employees" && request.method === "GET") return json({employees:(await env.DB.prepare(`SELECT * FROM employees ORDER BY is_active DESC,name`).all()).results||[]});
