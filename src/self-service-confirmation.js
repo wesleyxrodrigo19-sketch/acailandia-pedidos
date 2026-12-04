@@ -1,3 +1,9 @@
+async function acailandiaLocalScaleReading(){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),800);
+ try{const response=await fetch('http://127.0.0.1:8765/status',{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('Ponte local indisponível');const value=await response.json();if(!value.agent)throw new Error('Ponte local inválida');return {...value,server_time:new Date().toISOString(),local:true}}
+ catch{throw new Error('Ponte local não acessível. Inicie o novo agente e permita o acesso à rede local no navegador.')}
+ finally{clearTimeout(timer)}
+}
 /* Fluxo de pesagem do balcão: leitura automática ou peso manual auditado. */
 const selfServiceBasePosView=posView;
 posView=function(){return selfServiceBasePosView().replace(/<section class="self-service-card">[\s\S]*?<\/section>/,`<button type="button" class="self-service-product-card" id="add-self-service"><span class="self-service-scale-icon">⚖</span><span><strong>Açaí Self-service por peso</strong><b>${money(Math.max(1,Number(state.catalog.settings.self_service_price_per_kg_cents||3000)))}/kg</b><small>Toque para pesar</small></span></button>`)};
@@ -18,8 +24,8 @@ addSelfServiceFromScale=async function(options={}){
     const sync=()=>{const grams=weight();$("#ss-weight").textContent=`${(grams/1000).toFixed(3).replace(".",",")} kg`;$("#ss-total").textContent=money(Math.round(grams*settingPrice/1000));confirm.disabled=!grams||grams>30000};
     let polling=false,pollId=null;
     const stopPolling=()=>{readingVersion++;if(pollId){clearInterval(pollId);pollId=null}};
-    const startPolling=()=>{if(pollId)clearInterval(pollId);pollId=setInterval(()=>updateReading(),250)};
-    const updateReading=async(showError=false)=>{if(!grossInput.isConnected){active=false;stopPolling();return}if(polling||manual||!active)return;polling=true;const version=readingVersion;try{const next=await api(/^\/caixa(?:\/|$)/.test(location.pathname)?"/api/cashier/scale/current":"/api/admin/scale/current",{cache:"no-store"});if(!active||manual||version!==readingVersion)return;reading=next;if(next.server_time&&Number.isFinite(Date.parse(next.server_time)))serverOffset=Date.parse(next.server_time)-Date.now();status.textContent=fresh()?`Leitura disponível: ${(Number(reading.grams)/1000).toFixed(3).replace(".",",")} kg`:"Aguardando uma leitura recente da balança…";sync()}catch(error){if(active&&!manual&&version===readingVersion){status.textContent=`Não foi possível consultar a balança: ${error.message}`;if(showError)toast(error.message)}}finally{polling=false}};
+    const startPolling=()=>{if(pollId)clearInterval(pollId);pollId=setInterval(()=>updateReading(),100)};
+    const updateReading=async(showError=false)=>{if(!grossInput.isConnected){active=false;stopPolling();return}if(polling||manual||!active)return;polling=true;const version=readingVersion;try{const next=await acailandiaLocalScaleReading();if(!active||manual||version!==readingVersion)return;reading=next;if(next.server_time&&Number.isFinite(Date.parse(next.server_time)))serverOffset=Date.parse(next.server_time)-Date.now();status.textContent=fresh()?`Leitura disponível: ${(Number(reading.grams)/1000).toFixed(3).replace(".",",")} kg`:(next.connected?"Ponte local conectada. Coloque o produto na balança.":"Ponte local ativa, mas sem dados recentes da porta serial.");sync()}catch(error){if(active&&!manual&&version===readingVersion){status.textContent=`Não foi possível consultar a balança: ${error.message}`;if(showError)toast(error.message)}}finally{polling=false}};
     const closeModal=()=>{active=false;stopPolling();closeLayer();if(typeof options.onCancelled==="function")options.onCancelled()};
     document.querySelectorAll("[data-ss-close]").forEach(el=>el.onclick=closeModal);
     const manualButton=$("#ss-toggle-manual"),scaleButton=$("#ss-read-scale");
