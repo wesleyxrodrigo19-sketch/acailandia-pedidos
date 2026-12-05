@@ -4,7 +4,7 @@ const PRODUCT_ICECREAM_FLAVORS=new Set(["Brigadeiro","Flocos","Chocomenta","Pass
 function centralFlavorRowsForProduct(product){
   const rows=(state.catalog.acai_complements||[]).filter(row=>row.group_id==="flavor"&&row.is_active!==false),name=String(product?.name||""),isIceCream=/sorvete/i.test(name),isMilkshake=/milk\s?-?shake|^milk\b/i.test(name);
   if(isIceCream)return rows.filter(row=>PRODUCT_ICECREAM_FLAVORS.has(row.name)||(product.selected_complement_ids||[]).map(Number).includes(Number(row.id)));
-  if(isMilkshake)return rows.filter(row=>!PRODUCT_ICECREAM_FLAVORS.has(row.name)||(product.selected_complement_ids||[]).map(Number).includes(Number(row.id)));
+  if(isMilkshake)return rows.filter(row=>ACAILANDIA_MILK_FLAVOR_NAMES.includes(row.name)||(product.selected_complement_ids||[]).map(Number).includes(Number(row.id)));
   const selected=new Set((product?.selected_complement_ids||[]).map(Number));
   return rows.filter(row=>selected.has(Number(row.id)));
 }

@@ -1,3 +1,4 @@
+const ACAILANDIA_MILK_FLAVOR_NAMES=["Abacaxi","Abacaxi ao vinho","Amendoim","Brigadeiro","Cupuaçu","Chocomenta","Chocolate branco","Dois chocolates","Frutas vermelhas","Farinha láctea","Ganache","Leite Ninho","Leite condensado","Maracujá","Morango","Oreo","Ouro Branco","Nutella","Ovomaltine","Prestígio","Açaí","Ameixa","Sonho de Valsa","Flocos","Diamante Negro","Bis","Kit Kat"];
 /* Montagem guiada da Açailandia — disponível no cardápio e no PDV. */
 const ACAI_SIZES=[
   {id:2,label:"Copo 300ml"},{id:5,label:"Copo 400ml"},{id:6,label:"Copo 500ml"},{id:1,label:"Marmita 500ml"},{id:7,label:"Marmita 750ml"},{id:8,label:"Marmita 1 litro"}
@@ -17,7 +18,7 @@ const ACAI_EXTRAS=[
 ].map(([name,price_cents])=>({name,price_cents}));
 
 function acaiBuilderProduct(id){return state.catalog.products.find(product=>product.id===id&&product.is_available)}
-function acaiProductComplementRows(product){const rows=(state.catalog?.acai_complements||[]).filter(row=>row.is_active!==false),ids=(product?.selected_complement_ids||[]).map(Number);return ids.length?rows.filter(row=>ids.includes(Number(row.id))):rows}
+function acaiProductComplementRows(product){const rows=(state.catalog?.acai_complements||[]).filter(row=>row.is_active!==false),ids=(product?.selected_complement_ids||[]).map(Number);return ids.length?rows.filter(row=>ids.includes(Number(row.id))):/milk\s?-?shake|^milk\b/i.test(String(product?.name||""))?rows.filter(row=>row.group_id!=="flavor"||ACAILANDIA_MILK_FLAVOR_NAMES.includes(row.name)):rows}
 function acaiCatalogGroups(product){const rows=acaiProductComplementRows(product),restricted=(product?.selected_complement_ids||[]).length>0,productOptions=Array.isArray(product?.complements)?product.complements:[];return ACAI_GROUPS.map(group=>{const source=group.id==="size"?productOptions.filter(row=>row.group_id==="size"):rows.filter(row=>row.group_id===group.id),options=source.map(row=>row.name);if(group.id==="flavor"&&!options.length&&product?.enable_flavors)options.push(...productFlavorOptions(product));return {...group,options:options.length?options:restricted?[]:group.options}})}
 function acaiCatalogExtras(product){const exclusive=Array.isArray(product?.complements)?product.complements.filter(option=>option&&option.name):[],restricted=(product?.selected_complement_ids||[]).length>0;if(exclusive.length&&!restricted)return exclusive.map(option=>({name:option.name,price_cents:Math.max(0,Number(option.price_cents)||0)}));const rows=acaiProductComplementRows(product).filter(row=>row.group_id==="extra");return rows.length?rows.map(row=>({name:row.name,price_cents:Math.max(0,Number(row.price_cents)||0)})):restricted?[]:ACAI_EXTRAS}
 function acaiExtraLimit(product){return [6,7,10,11,18,19].includes(Number(product?.id))?10:20}
