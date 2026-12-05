@@ -3,8 +3,8 @@ function flavorListForProduct(product){return Array.isArray(product?.flavors)?pr
 const PRODUCT_ICECREAM_FLAVORS=new Set(["Brigadeiro","Flocos","Chocomenta","Passas","Toffe","Salada de frutas","Nata goiaba","Sonho de Valsa","Chocolate belga","Unicórnio"]);
 function centralFlavorRowsForProduct(product){
   const rows=(state.catalog.acai_complements||[]).filter(row=>row.group_id==="flavor"&&row.is_active!==false),name=String(product?.name||""),isIceCream=/sorvete/i.test(name),isMilkshake=/milk\s?-?shake|^milk\b/i.test(name);
-  if(isIceCream)return rows.filter(row=>PRODUCT_ICECREAM_FLAVORS.has(row.name));
-  if(isMilkshake)return rows.filter(row=>!PRODUCT_ICECREAM_FLAVORS.has(row.name));
+  if(isIceCream)return rows.filter(row=>PRODUCT_ICECREAM_FLAVORS.has(row.name)||(product.selected_complement_ids||[]).map(Number).includes(Number(row.id)));
+  if(isMilkshake)return rows.filter(row=>!PRODUCT_ICECREAM_FLAVORS.has(row.name)||(product.selected_complement_ids||[]).map(Number).includes(Number(row.id)));
   const selected=new Set((product?.selected_complement_ids||[]).map(Number));
   return rows.filter(row=>selected.has(Number(row.id)));
 }
@@ -19,8 +19,22 @@ function openProductFlavorEditor(product,enableAfterSave=false){
 function openCentralProductFlavorEditor(product){
   const options=centralFlavorRowsForProduct(product),selected=new Set((product.selected_complement_ids||[]).map(Number));
   if(!options.length)return openProductFlavorEditor(product,true);
-  layer(`<div class="drawer-header"><button class="icon-btn" data-close aria-label="Fechar">×</button><div><h2>Sabores de ${esc(product.name)}</h2><span class="muted">Marque os sabores disponíveis para este produto.</span></div></div><form class="drawer-content flavor-editor" id="product-flavors-form"><div class="product-flavor-catalog">${options.map(row=>`<label class="check-row product-catalog-option"><input type="checkbox" name="product_flavor_ids" value="${Number(row.id)}" ${selected.has(Number(row.id))?"checked":""}><span><strong>${esc(row.name)}</strong></span></label>`).join("")}</div></form><div class="drawer-footer"><button class="primary-btn full" id="save-product-flavors">Salvar sabores</button></div>`,`drawer`);
+  layer(`<div class="drawer-header"><button class="icon-btn" data-close aria-label="Fechar">×</button><div><h2>Sabores de ${esc(product.name)}</h2><span class="muted">Marque os sabores disponíveis para este produto.</span></div></div><form class="drawer-content flavor-editor" id="product-flavors-form"><div class="field"><label for="new-product-flavor">Cadastrar novo sabor</label><input id="new-product-flavor" maxlength="80" placeholder="Nome do novo sabor"><button type="button" class="secondary-btn" id="add-product-flavor">Cadastrar e selecionar</button><small>Depois clique em Salvar sabores para vincular ao produto.</small></div><div class="product-flavor-catalog">${options.map(row=>`<label class="check-row product-catalog-option"><input type="checkbox" name="product_flavor_ids" value="${Number(row.id)}" ${selected.has(Number(row.id))?"checked":""}><span><strong>${esc(row.name)}</strong></span></label>`).join("")}</div></form><div class="drawer-footer"><button class="primary-btn full" id="save-product-flavors">Salvar sabores</button></div>`,`drawer`);
   document.querySelector("[data-close]").onclick=closeLayer;
+  const addFlavor=$("#add-product-flavor"),newFlavor=$("#new-product-flavor");
+  addFlavor.onclick=async()=>{
+    const name=newFlavor.value.trim();if(!name)return toast('Digite o nome do sabor.');
+    addFlavor.disabled=true;
+    try{
+      let row=(state.catalog.acai_complements||[]).find(item=>item.group_id==='flavor'&&String(item.name).toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR'));
+      if(!row){const result=await api('/api/admin/acai-complements',{method:'POST',body:JSON.stringify({name,group_id:'flavor',price_cents:0})});row={id:result.id,name,group_id:'flavor',price_cents:0,is_active:true};state.catalog.acai_complements.push(row)}
+      else if(row.is_active===false){await api(`/api/admin/acai-complements/${row.id}`,{method:'PATCH',body:JSON.stringify({is_active:true})});row.is_active=true}
+      let checkbox=document.querySelector(`[name="product_flavor_ids"][value="${Number(row.id)}"]`);
+      if(!checkbox){$('.product-flavor-catalog').insertAdjacentHTML('beforeend',`<label class="check-row product-catalog-option"><input type="checkbox" name="product_flavor_ids" value="${Number(row.id)}" checked><span><strong>${esc(row.name)}</strong></span></label>`)}else checkbox.checked=true;
+      newFlavor.value='';toast('Sabor selecionado. Clique em Salvar sabores.');
+    }catch(error){toast(error.message)}finally{addFlavor.disabled=false}
+  };
+  newFlavor.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();addFlavor.click()}};
   $("#save-product-flavors").onclick=async()=>{
     const button=$("#save-product-flavors"),chosen=[...document.querySelectorAll('[name="product_flavor_ids"]:checked')].map(input=>Number(input.value));
     if(!chosen.length)return toast("Mantenha pelo menos um sabor disponível.");
