@@ -211,6 +211,11 @@ async function seed(db) {
 }
 
 async function initializeSeed(db) {
+  // Bancos já migrados não devem regravar catálogo e esquema a cada instância.
+  // A inicialização completa continua disponível para bancos novos.
+  let installed=null;
+  try{installed=await db.prepare(`SELECT name FROM acai_complement_migrations WHERE name='individual-pot-photos-2026-11-v3'`).first()}catch(error){if(!/no such table/i.test(String(error.message)))throw error}
+  if(installed){operationalColumnsReady=true;primeOperationsSchemaReady=true;return}
   await ensureOperationalColumns(db);
   await ensurePrimeOperationsSchema(db);
   await db.prepare(`CREATE TABLE IF NOT EXISTS deleted_products (product_id INTEGER PRIMARY KEY,category TEXT NOT NULL,name TEXT NOT NULL,deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
