@@ -104,8 +104,8 @@ function tableItemPickerMarkup(orderId,category='Todas',query=''){
   $('#overlay').onclick=event=>{if(event.target.id==='overlay')closePicker()};
   document.querySelectorAll('[data-table-picker-category]').forEach(button=>button.onclick=()=>tableItemPickerMarkup(orderId,button.dataset.tablePickerCategory,$('#table-picker-search')?.value||''));
   $('#table-picker-search').oninput=event=>{const term=event.target.value.trim().toLocaleLowerCase('pt-BR');let visible=0;document.querySelectorAll('[data-table-picker-product],[data-table-picker-self-service]').forEach(button=>{const match=button.dataset.search.includes(term);button.classList.toggle('hidden',!match);if(match)visible++});$('.table-picker-no-results')?.classList.toggle('hidden',visible>0)};
-  document.querySelectorAll('[data-table-picker-product]').forEach(button=>button.onclick=()=>{const product=state.catalog.products.find(item=>item.id===Number(button.dataset.tablePickerProduct));openTablePickerProduct(product,()=>{const active=document.querySelector('[data-table-picker-category].active')?.dataset.tablePickerCategory||'Todas';tableItemPickerMarkup(orderId,active,$('#table-picker-search')?.value||'');$('#table-picker-save')?.click()})});
-  const scaleProduct=$('#overlay [data-table-picker-self-service]');if(scaleProduct)scaleProduct.onclick=event=>addSelfServiceFromScale({button:event.currentTarget,cart:state.admin.editOrderCart,onAdded:()=>{const active=document.querySelector('[data-table-picker-category].active')?.dataset.tablePickerCategory||category;tableItemPickerMarkup(orderId,active,$('#table-picker-search')?.value||'');$('#table-picker-save')?.click()},onCancelled:()=>tableItemPickerMarkup(orderId,category,query)});
+  document.querySelectorAll('[data-table-picker-product]').forEach(button=>button.onclick=()=>{const product=state.catalog.products.find(item=>item.id===Number(button.dataset.tablePickerProduct));openTablePickerProduct(product,()=>{const active=document.querySelector('[data-table-picker-category].active')?.dataset.tablePickerCategory||'Todas';tableItemPickerMarkup(orderId,active,$('#table-picker-search')?.value||'');(()=>{const save=$('#table-picker-save');if(save){save.dataset.keepOpen='1';save.click()}})()})});
+  const scaleProduct=$('#overlay [data-table-picker-self-service]');if(scaleProduct)scaleProduct.onclick=event=>addSelfServiceFromScale({button:event.currentTarget,cart:state.admin.editOrderCart,onAdded:()=>{const active=document.querySelector('[data-table-picker-category].active')?.dataset.tablePickerCategory||category;tableItemPickerMarkup(orderId,active,$('#table-picker-search')?.value||'');(()=>{const save=$('#table-picker-save');if(save){save.dataset.keepOpen='1';save.click()}})()},onCancelled:()=>tableItemPickerMarkup(orderId,category,query)});
   document.querySelectorAll('[data-table-picker-qty]').forEach(button=>button.onclick=()=>{updateQty(button.dataset.tablePickerKey,Number(button.dataset.tablePickerQty),state.admin.editOrderCart);tableItemPickerMarkup(orderId,category,query)});
   document.querySelectorAll('[data-table-picker-remove-key]').forEach(button=>button.onclick=()=>{state.admin.editOrderCart=state.admin.editOrderCart.filter(item=>item.key!==button.dataset.tablePickerRemoveKey);tableItemPickerMarkup(orderId,category,query)});
   $('#table-picker-save').onclick=async buttonEvent=>{
@@ -125,6 +125,24 @@ function tableItemPickerMarkup(orderId,category='Todas',query=''){
     }
     const order=state.admin.orders.find(item=>String(item.id)===saveKey);
     if(!order){toast('A comanda não está mais ativa. Atualize as mesas.');button.disabled=false;return}
+    if(button.dataset.keepOpen==='1'){
+      tableItemSavesInFlight.add(saveKey);button.textContent='Registrando na comanda…';
+      const picker=button.closest('.table-item-picker');
+      picker?.querySelectorAll('button,input').forEach(control=>control.disabled=true);
+      try{
+        await api(`/api/admin/orders/${encodeURIComponent(orderId)}/items`,{method:'PATCH',body:JSON.stringify({items,self_service_items})});
+        // Só reconstrua o carrinho com dados confirmados, para não reenviar pesagens.
+        await loadAdminOrders();
+        tableItemSavesInFlight.delete(saveKey);
+        if(picker?.isConnected){await openTableItemPicker(orderId);toast('Registrado na comanda')}
+      }catch(error){
+        tableItemSavesInFlight.delete(saveKey);
+        // A gravação pode ter concluído antes de uma falha na atualização. Não
+        // permita repetir o lançamento sem conferir o estado salvo no servidor.
+        if(picker?.isConnected){button.textContent='Conferir comanda';button.disabled=false;button.onclick=async()=>{button.disabled=true;try{await loadAdminOrders();await openTableItemPicker(orderId)}catch(e){button.disabled=false;toast(e.message)}};toast(`Confira a comanda: ${error.message}`)}
+      }
+      return;
+    }
     const previous={items:order.items,subtotal_cents:order.subtotal_cents,total_cents:order.total_cents};
     const total=cartTotal(cart);
     const optimisticItems=cart.map(item=>({product_id:item.selfService?null:item.product.id,product_name:item.product.name,quantity:item.quantity,unit_price_cents:item.unit_price_cents,complements_json:JSON.stringify(item.complements||[]),notes:item.notes||''}));
