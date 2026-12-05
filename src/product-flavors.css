@@ -190,3 +190,6 @@
   .table-item-picker .table-picker-cart>strong{margin-bottom:3px}
 }
 
+
+/* Mesas com consumo: roxo; mesas zeradas preservam o verde. */
+.tables-admin .table-tile.occupied.has-consumption{border-color:#7b239e}.tables-admin .table-tile.occupied.has-consumption .table-tile-title{background:#7b239e;color:#fff}
