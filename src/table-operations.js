@@ -136,7 +136,7 @@ function tableItemPickerMarkup(orderId,category='Todas',query=''){
       const picker=button.closest('.table-item-picker');
       picker?.querySelectorAll('button,input').forEach(control=>control.disabled=true);
       try{
-        await api(`/api/admin/orders/${encodeURIComponent(orderId)}/items`,{method:'PATCH',body:JSON.stringify({items,self_service_items})});
+        await api(`/api/admin/orders/${encodeURIComponent(orderId)}/items`,{method:'PATCH',body:JSON.stringify({items,self_service_items,defer_milkshake_print:true})});
         // Só reconstrua o carrinho com dados confirmados, para não reenviar pesagens.
         await loadAdminOrders();
         tableItemSavesInFlight.delete(saveKey);

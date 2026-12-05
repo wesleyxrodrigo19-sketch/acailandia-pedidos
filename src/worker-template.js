@@ -870,7 +870,19 @@ async function updateOrderItems(env, orderId, body) {
   for (const item of items) statements.push(env.DB.prepare(`INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price_cents,complements_json,notes) VALUES (?,?,?,?,?,?,?)`).bind(orderId,item.product_id,item.product_name,item.quantity,item.unit_price_cents,JSON.stringify(item.complements),item.notes));
   statements.push(env.DB.prepare(`UPDATE orders SET subtotal_cents=?,waiter_fee_cents=?,total_cents=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(subtotal,waiterFee,subtotal+waiterFee+(order.delivery_fee_cents||0),orderId));
   statements.push(auditStatement(env.DB,"order_edited","order",orderId,`Itens do pedido ${orderId} alterados`,{ previous_total_cents:order.total_cents,total_cents:subtotal+waiterFee+(order.delivery_fee_cents||0),item_count:items.reduce((sum,item)=>sum+item.quantity,0)+identified.reduce((sum,item)=>sum+int(item.quantity),0) }));
-  if(order.channel==='counter'&&newMilk.length){const printSettings=await env.DB.prepare(`SELECT auto_print_enabled,reception_printer,kitchen_printer,print_copies FROM settings WHERE id=1`).first();addMilkshakePrintJobs(env,statements,orderId,printSettings,newMilk)}
+  if(order.channel==='counter'){
+    const savedBatch=await env.DB.prepare(`SELECT printed_items_json FROM milkshake_print_batches WHERE order_id=?`).bind(orderId).first();
+    const printed=savedBatch?parseJson(savedBatch.printed_items_json,[]):oldItems.filter(item=>isMilkshakeName(item.product_name));
+    const currentMilk=[...items,...identified].filter(item=>isMilkshakeName(item.product_name));
+    if(body?.defer_milkshake_print===true){
+      statements.push(env.DB.prepare(`INSERT OR IGNORE INTO milkshake_print_batches(order_id,printed_items_json) VALUES(?,?)`).bind(orderId,JSON.stringify(printed)));
+    }else{
+      const counts=new Map();for(const item of printed){const key=milkKey(item);counts.set(key,(counts.get(key)||0)+int(item.quantity))}
+      const pending=[];for(const item of currentMilk){const key=milkKey(item),qty=int(item.quantity),used=Math.min(qty,counts.get(key)||0);counts.set(key,(counts.get(key)||0)-used);if(qty>used)pending.push({...item,quantity:qty-used})}
+      if(pending.length){const printSettings=await env.DB.prepare(`SELECT auto_print_enabled,reception_printer,kitchen_printer,print_copies FROM settings WHERE id=1`).first();addMilkshakePrintJobs(env,statements,orderId,printSettings,pending)}
+      statements.push(env.DB.prepare(`INSERT INTO milkshake_print_batches(order_id,printed_items_json) VALUES(?,?) ON CONFLICT(order_id) DO UPDATE SET printed_items_json=excluded.printed_items_json`).bind(orderId,JSON.stringify(currentMilk)));
+    }
+  }
   try { await env.DB.batch(statements); }
   catch(error) {
     if(String(error.message).includes("CHECK constraint failed"))throw new Error("A comanda foi alterada. Atualize e tente novamente.");
