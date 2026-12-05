@@ -113,7 +113,7 @@ function tableItemPickerMarkup(orderId,category='Todas',query=''){
     if(tableItemSavesInFlight.has(saveKey))return;
     button.disabled=true;
     const items=cart.filter(item=>!item.selfService).map(item=>({product_id:item.product.id,quantity:item.quantity,complements:item.complements||[],notes:item.notes||''}));
-    const self_service_items=cart.filter(item=>item.selfService&&!item.existingSelfService).map(item=>({grams:item.grams,captured_at:item.capturedAt,manual:Boolean(item.manual),gross_grams:item.grossGrams,tare_grams:item.tareGrams,price_per_kg_cents:item.pricePerKgCents}));
+    const self_service_items=cart.filter(item=>item.selfService&&!item.existingSelfService).map(item=>({grams:item.grams,captured_at:item.capturedAt,capture_source:item.localScale?"local_bridge":"remote",manual:Boolean(item.manual),gross_grams:item.grossGrams,tare_grams:item.tareGrams,price_per_kg_cents:item.pricePerKgCents}));
     if(draft){
       tableItemSavesInFlight.add(saveKey);
       try{

@@ -622,7 +622,7 @@ async function counterOrderItems(env, body, settings) {
     const grams=Math.max(0,int(entry?.grams)),capturedAt=clean(entry?.captured_at,40),manual=bool(entry?.manual);
     const hasTimezone=/(?:Z|[+-]\d{2}:?\d{2})$/i.test(capturedAt),normalizedAt=hasTimezone?capturedAt:(capturedAt.includes("T")?`${capturedAt}Z`:`${capturedAt.replace(" ","T")}Z`),capturedMs=Date.parse(normalizedAt);
     if(!grams||grams>30000)throw new Error("Peso do self-service inválido.");
-    if(!manual&&(!capturedAt||!Number.isFinite(capturedMs)||capturedMs>Date.now()+60000))throw new Error("A leitura da balança é inválida. Pese novamente o self-service.");
+    if(!manual&&(!capturedAt||!Number.isFinite(capturedMs)||(entry?.capture_source!=="local_bridge"&&capturedMs>Date.now()+60000)))throw new Error("A leitura da balança é inválida. Pese novamente o self-service.");
     const pricePerKg=Math.max(1,int(settings.self_service_price_per_kg_cents||3000)),totalCents=Math.round(grams*pricePerKg/1000);
     items.push({product_id:null,product_name:`Self-service ${String(grams/1000).replace(".",",")} kg`,quantity:1,unit_price_cents:totalCents,complements:[],notes:`Peso: ${grams} g • ${new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(pricePerKg/100)}/kg • ${manual?"peso manual auditado":"leitura automática Prix 3 Toledo"}`});
   }
