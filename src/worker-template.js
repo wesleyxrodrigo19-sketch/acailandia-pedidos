@@ -487,6 +487,7 @@ function storeAvailability(settings, now = new Date()) {
   return { is_open:scheduled&&!manual,scheduled_open:scheduled,manual_closed:manual,manual_closed_reason:clean(settings.manual_closed_reason,160),business_hours:hours,today };
 }
 
+const MILK_FALLBACK_FLAVOR_NAMES=["Abacaxi","Abacaxi ao vinho","Amendoim","Brigadeiro","Cupuaçu","Chocomenta","Chocolate branco","Dois chocolates","Frutas vermelhas","Farinha láctea","Ganache","Leite Ninho","Leite condensado","Maracujá","Morango","Oreo","Ouro Branco","Nutella","Ovomaltine","Prestígio","Açaí","Ameixa","Sonho de Valsa","Flocos","Diamante Negro","Bis","Kit Kat"];
 async function normalizeOrderItems(db, requestedItems) {
   if (!Array.isArray(requestedItems) || !requestedItems.length || requestedItems.length > 50) throw new Error("Adicione ao menos um produto.");
   const requested = requestedItems.map(item => ({
@@ -506,7 +507,7 @@ async function normalizeOrderItems(db, requestedItems) {
     const allowed = new Map(),addAllowed=option=>{const normalized={...option,group_id:clean(option.group_id,20)};allowed.set(`${normalized.group_id}|${normalized.name.toLocaleLowerCase("pt-BR")}`,normalized);if(!allowed.has(normalized.name.toLocaleLowerCase("pt-BR")))allowed.set(normalized.name.toLocaleLowerCase("pt-BR"),normalized)};
     for(const option of cleanComplements(product.complements_json))addAllowed(option);
     const selectedCatalogIds=parseJson(product.selected_complement_ids_json,[]).map(Number).filter(Number.isFinite);
-    for(const option of centralComplements){if(selectedCatalogIds.length&&!selectedCatalogIds.includes(Number(option.id)))continue;if(selectedCatalogIds.length||allowed.has(String(option.name).toLocaleLowerCase("pt-BR")))addAllowed({name:option.name,group_id:option.group_id,price_cents:option.group_id==="extra"?int(option.price_cents):0,max_quantity:1})}
+    for(const option of centralComplements){if(selectedCatalogIds.length&&!selectedCatalogIds.includes(Number(option.id)))continue;if(selectedCatalogIds.length||allowed.has(String(option.name).toLocaleLowerCase("pt-BR"))||(!selectedCatalogIds.length&&[12,13,14,15].includes(int(product.id))&&option.group_id==="flavor"&&MILK_FALLBACK_FLAVOR_NAMES.includes(option.name)))addAllowed({name:option.name,group_id:option.group_id,price_cents:option.group_id==="extra"?int(option.price_cents):0,max_quantity:1})}
     const flavors=cleanFlavors(product.flavors_json),selectedFlavorIds=new Set(centralComplements.filter(option=>String(option.group_id).startsWith("flavor")&&(!selectedCatalogIds.length||selectedCatalogIds.includes(Number(option.id)))).map(option=>String(option.name).toLocaleLowerCase("pt-BR")));
     if(bool(product.enable_flavors))for(const flavor of flavors){const key=flavor.toLocaleLowerCase("pt-BR");if(!selectedCatalogIds.length||selectedFlavorIds.has(key))addAllowed({name:flavor,group_id:"flavor",price_cents:0,max_quantity:1})}
     if([12,13,14,15].includes(int(product.id)))for(const option of [...allowed.values()].filter(option=>option.group_id==="flavor"))addAllowed({...option,group_id:"flavor_extra",price_cents:200,max_quantity:1});
