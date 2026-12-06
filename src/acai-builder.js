@@ -1,4 +1,4 @@
-const ACAILANDIA_MILK_FLAVOR_NAMES=["Abacaxi","Abacaxi ao vinho","Amendoim","Brigadeiro","Cupuaçu","Chocomenta","Chocolate branco","Dois chocolates","Frutas vermelhas","Farinha láctea","Ganache","Leite Ninho","Leite condensado","Maracujá","Morango","Oreo","Ouro Branco","Nutella","Ovomaltine","Prestígio","Açaí","Ameixa","Sonho de Valsa","Flocos","Diamante Negro","Bis","Kit Kat"];
+const ACAILANDIA_MILK_FLAVOR_NAMES=["Abacaxi","Abacaxi ao vinho","Amendoim","Brigadeiro","Cupuaçu","Chocomenta","Chocolate branco","Dois chocolates","Frutas vermelhas","Farinha láctea","Ganache","Leite Ninho","Leite condensado","Maracujá","Morango","Oreo","Ouro Branco","Nutella","Ovomaltine","Prestígio","Açaí","Ameixa","Sonho de Valsa","Flocos","Diamante Negro","Bis","Kit Kat","Paçoca"];
 /* Montagem guiada da Açailandia — disponível no cardápio e no PDV. */
 const ACAI_SIZES=[
   {id:2,label:"Copo 300ml"},{id:5,label:"Copo 400ml"},{id:6,label:"Copo 500ml"},{id:1,label:"Marmita 500ml"},{id:7,label:"Marmita 750ml"},{id:8,label:"Marmita 1 litro"}

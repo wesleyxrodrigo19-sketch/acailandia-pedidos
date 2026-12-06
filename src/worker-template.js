@@ -301,7 +301,7 @@ const ACAILANDIA_RV_FREE_COMPLEMENTS=["Morango","Kiwi","Banana","Uva","Manga","U
 const ACAILANDIA_RV_CREAMS=["Açaí","Açaí com creme de Ninho","Açaí com creme de Maracujá","Açaí com creme de Morango","Açaí com creme de Nutella","Açaí com creme de Oreo","Açaí com creme de Amendoim","Açaí com creme de Cupuaçu"];
 const ACAILANDIA_RV_ALL_CREAMS=[...ACAILANDIA_RV_CREAMS,"Creme de Ninho","Creme de Nutela","Creme de Oreo","Creme de Maracuja","Creme de Amendoin","Creme de Cupuaçu"];
 const ACAILANDIA_RV_PAID_COMPLEMENTS=[["Morango",400],["Kiwi",350],["Banana",250],["Uva",300],["Manga",250],["Uva passas",300],["Cereja",350],["Morango em calda",400],["Abacaxi ao vinho",400],["Granola",300],["Paçoca",300],["Farofa de amendoim",300],["Farinha láctea",250],["Disquete",400],["Gotas de chocolate",400],["Leite condensado",250],["Pasta de amendoim",400],["Chocolate branco",400],["Calda quente",400],["Choco Ball Mini",300],["Ovomaltine",300],["Choco Ball Black",300],["Fini Bananinha",400],["Jujuba",300],["Calda de Nutela",450],["Calda de Ninho",400],["Pasta de Ovomaltine",450],["Calda de Oreo",400],["Brownie",400]];
-const ACAILANDIA_RV_MILKSHAKE_FLAVORS=["Abacaxi","Abacaxi ao vinho","Amendoim","Brigadeiro","Cupuaçu","Chocomenta","Chocolate branco","Dois chocolates","Frutas vermelhas","Farinha láctea","Ganache","Leite Ninho","Leite condensado","Maracujá","Morango","Oreo","Ouro Branco","Nutella","Ovomaltine","Prestígio","Açaí","Ameixa","Sonho de Valsa","Flocos","Diamante Negro","Bis","Kit Kat"];
+const ACAILANDIA_RV_MILKSHAKE_FLAVORS=["Abacaxi","Abacaxi ao vinho","Amendoim","Brigadeiro","Cupuaçu","Chocomenta","Chocolate branco","Dois chocolates","Frutas vermelhas","Farinha láctea","Ganache","Leite Ninho","Leite condensado","Maracujá","Morango","Oreo","Ouro Branco","Nutella","Ovomaltine","Prestígio","Açaí","Ameixa","Sonho de Valsa","Flocos","Diamante Negro","Bis","Kit Kat","Paçoca"];
 const ACAILANDIA_RV_ICECREAM_FLAVORS=["Brigadeiro","Flocos","Chocomenta","Passas","Toffe","Salada de frutas","Nata goiaba","Sonho de Valsa","Chocolate belga","Unicórnio"];
 function cleanFlavors(value) { const source=Array.isArray(value)?value:parseJson(value,[]),seen=new Set(),result=[]; for(const raw of source){const name=clean(raw,80),key=name.toLocaleLowerCase("pt-BR");if(name&&!seen.has(key)){seen.add(key);result.push(name)}if(result.length>=40)break}return result; }
 async function ensurePrimeOperationsSchema(db) {
@@ -962,7 +962,7 @@ async function productInput(request, env, current = null) {
     enable_acai_extras: body.enable_acai_extras == null ? (current?.enable_acai_extras ?? 0) : (bool(body.enable_acai_extras)?1:0),
     enable_flavors: body.enable_flavors == null ? (current?.enable_flavors ?? 0) : (bool(body.enable_flavors)?1:0),
     flavors_json: body.flavors_json == null ? (current?.flavors_json || "[]") : JSON.stringify(cleanFlavors(body.flavors_json)),
-    selected_complement_ids_json: body.selected_complement_ids_json == null ? (current?.selected_complement_ids_json || "[]") : JSON.stringify([...new Set(parseJson(body.selected_complement_ids_json,[]).map(value=>int(value)).filter(value=>value>0))].slice(0,100))
+    selected_complement_ids_json: body.selected_complement_ids_json == null ? (current?.selected_complement_ids_json || "[]") : JSON.stringify([...new Set((Array.isArray(body.selected_complement_ids_json)?body.selected_complement_ids_json:parseJson(body.selected_complement_ids_json,[])).map(value=>int(value)).filter(value=>value>0))].slice(0,100))
   };
 }
 
