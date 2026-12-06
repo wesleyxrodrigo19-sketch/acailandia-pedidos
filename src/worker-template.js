@@ -1746,7 +1746,7 @@ async function api(request, env, url) {
     const order=await env.DB.prepare(`SELECT id,total_cents,status,channel,table_number FROM orders WHERE id=?`).bind(orderBillSplits[1]).first();
     if(!order)return json({error:"Pedido nÃ£o encontrado."},404);
     const [itemRows,splitRows]=await Promise.all([
-      env.DB.prepare(`SELECT oi.id,oi.product_name,oi.quantity,oi.unit_price_cents,tl.label AS table_label FROM order_items oi LEFT JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.id`).bind(order.id).all(),
+      env.DB.prepare(`SELECT oi.id,oi.product_name,oi.quantity,oi.unit_price_cents,oi.complements_json,tl.label AS table_label FROM order_items oi LEFT JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.id`).bind(order.id).all(),
       env.DB.prepare(`SELECT id,customer_name,items_json,total_cents,created_at FROM order_bill_splits WHERE order_id=? ORDER BY created_at,id`).bind(order.id).all()
     ]);
     const allocated=new Map();
