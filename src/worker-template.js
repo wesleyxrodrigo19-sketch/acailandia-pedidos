@@ -831,7 +831,7 @@ async function updateOrderItems(env, orderId, body) {
   const order = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(orderId).first();
   if (!order) throw new Error("Pedido não encontrado.");
   if (order.status === "cancelado") throw new Error("Não é possível editar um pedido cancelado.");
-  if(await env.DB.prepare(`SELECT id FROM order_bill_splits WHERE order_id=? LIMIT 1`).bind(orderId).first())throw new Error("NÃ£o Ã© possÃ­vel alterar os itens depois que a conta comeÃ§ou a ser dividida.");
+  const splitRows=(await env.DB.prepare(`SELECT id,items_json,total_cents FROM order_bill_splits WHERE order_id=? ORDER BY id`).bind(orderId).all()).results||[];
   let items = Array.isArray(body?.items) && body.items.length ? await normalizeOrderItems(env.DB, body.items) : [];
   if (Array.isArray(body?.self_service_items)) {
     const settings = await env.DB.prepare(`SELECT self_service_price_per_kg_cents FROM settings WHERE id=1`).first();
@@ -840,15 +840,15 @@ async function updateOrderItems(env, orderId, body) {
   }
   // Pesagens existentes não são editáveis no seletor de produtos; preserve-as
   // tanto nas edições comuns quanto quando uma nova pesagem é adicionada.
-  const identified = (await env.DB.prepare(`SELECT oi.* FROM order_items oi JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.id`).bind(orderId).all()).results||[];
+  const identified = (await env.DB.prepare(splitRows.length?`SELECT oi.* FROM order_items oi WHERE oi.order_id=? ORDER BY oi.id`:`SELECT oi.* FROM order_items oi JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.id`).bind(orderId).all()).results||[];
   for (const original of identified.filter(item=>item.product_id)) {
     const match=items.find(item=>item.product_id===original.product_id && item.quantity>0 && item.notes===(original.notes||"") && JSON.stringify(item.complements)===JSON.stringify(parseJson(original.complements_json,[])));
-    if(!match)throw new Error("Não foi possível preservar os itens identificados. Use o menu do item para editá-los ou excluí-los.");
-    match.quantity--;
+    if(!match||match.quantity<int(original.quantity))throw new Error("Não foi possível preservar os itens identificados. Use o menu do item para editá-los ou excluí-los.");
+    match.quantity-=int(original.quantity);
   }
   items=items.filter(item=>item.quantity>0);
   const existing = (await env.DB.prepare(`SELECT oi.product_name,oi.quantity,oi.unit_price_cents,oi.complements_json,oi.notes FROM order_items oi LEFT JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? AND oi.product_id IS NULL AND tl.order_item_id IS NULL ORDER BY oi.id`).bind(orderId).all()).results||[];
-  for (const item of existing) {
+  for (const item of splitRows.length?[]:existing) {
     let complements=[];try{complements=JSON.parse(item.complements_json||"[]")}catch{}
     items.push({product_id:null,product_name:item.product_name,quantity:item.quantity,unit_price_cents:item.unit_price_cents,complements,notes:item.notes||""});
   }
@@ -862,16 +862,18 @@ async function updateOrderItems(env, orderId, body) {
   const waiterFee = order.waiter_fee_cents && order.subtotal_cents ? Math.round(subtotal * order.waiter_fee_cents / order.subtotal_cents) : 0;
   const partialPaid=await env.DB.prepare(`SELECT COALESCE(SUM(amount_cents),0) AS total,COALESCE(MAX(discount_cents),0) AS discount FROM order_partial_payments WHERE order_id=? AND voided_at IS NULL`).bind(orderId).first();
   if(subtotal+waiterFee+int(order.delivery_fee_cents)<int(partialPaid?.total)+int(partialPaid?.discount))throw new Error("O total não pode ficar menor que os pagamentos já recebidos.");
+  const labelIds=splitRows.length?((await env.DB.prepare(`SELECT oi.id FROM order_items oi JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.id`).bind(orderId).all()).results||[]).map(item=>item.id).join(","):identified.map(item=>item.id).join(",");
   const statements = [
     env.DB.prepare(`INSERT INTO table_item_mutation_guard(valid) SELECT CASE WHEN EXISTS (
       SELECT 1 FROM orders WHERE id=? AND subtotal_cents=? AND total_cents=?
-      AND NOT EXISTS (SELECT 1 FROM order_bill_splits WHERE order_id=orders.id)
+      AND (SELECT COUNT(*) FROM order_bill_splits WHERE order_id=orders.id)=json_array_length(?)
+      AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM order_bill_splits s WHERE s.order_id=orders.id AND s.id=json_extract(j.value,'$.id') AND s.items_json=json_extract(j.value,'$.items_json') AND s.total_cents=json_extract(j.value,'$.total_cents')))
       AND COALESCE((SELECT SUM(amount_cents)+COALESCE(MAX(discount_cents),0) FROM order_partial_payments WHERE order_id=orders.id AND voided_at IS NULL),0)<=?
     ) AND COALESCE((SELECT group_concat(id,',') FROM (
       SELECT oi.id FROM order_items oi JOIN table_item_labels tl ON tl.order_item_id=oi.id WHERE oi.order_id=? ORDER BY oi.id
-    )),'')=? THEN 1 ELSE 0 END`).bind(orderId,order.subtotal_cents,order.total_cents,subtotal+waiterFee+int(order.delivery_fee_cents),orderId,identified.map(item=>item.id).join(",")),
+    )),'')=? THEN 1 ELSE 0 END`).bind(orderId,order.subtotal_cents,order.total_cents,JSON.stringify(splitRows),JSON.stringify(splitRows),subtotal+waiterFee+int(order.delivery_fee_cents),orderId,labelIds),
     env.DB.prepare(`DELETE FROM table_item_mutation_guard`),
-    env.DB.prepare(`DELETE FROM order_items WHERE order_id=? AND id NOT IN (SELECT order_item_id FROM table_item_labels)`).bind(orderId)
+    env.DB.prepare(`DELETE FROM order_items WHERE order_id=? AND id NOT IN (SELECT value FROM json_each(?))`).bind(orderId,JSON.stringify(identified.map(item=>item.id)))
   ];
   for (const item of items) statements.push(env.DB.prepare(`INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price_cents,complements_json,notes) VALUES (?,?,?,?,?,?,?)`).bind(orderId,item.product_id,item.product_name,item.quantity,item.unit_price_cents,JSON.stringify(item.complements),item.notes));
   statements.push(env.DB.prepare(`UPDATE orders SET subtotal_cents=?,waiter_fee_cents=?,total_cents=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(subtotal,waiterFee,subtotal+waiterFee+(order.delivery_fee_cents||0),orderId));
